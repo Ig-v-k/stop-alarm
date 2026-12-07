@@ -1,0 +1,80 @@
+package stopalarm.modules.timer
+
+import stopalarm.core.AlarmFired
+import stopalarm.core.AlarmStopped
+import stopalarm.core.ModuleContext
+import stopalarm.core.Points
+import stopalarm.core.Trip
+import stopalarm.core.TripCancelled
+import stopalarm.core.TripCodec
+import stopalarm.core.TripControl
+import stopalarm.core.TripStarted
+import kotlin.time.Duration
+
+internal class TimerController(private val context: ModuleContext) : TripControl {
+    override var activeTrip: Trip? = context.settings.string(ACTIVE_TRIP_KEY)?.let(TripCodec::decodeTrip)
+        private set
+
+    override fun start(profileId: String): Trip {
+        val profile = context.extensions.all(Points.TRIP_PROFILES)
+            .flatMap { it.profiles() }
+            .firstOrNull { it.id == profileId }
+            ?: throw IllegalArgumentException("Маршрут не найден: $profileId")
+        cancel()
+        val now = context.clock.nowMillis()
+        val travelTime = context.extensions.all(Points.DURATION_ESTIMATORS)
+            .sortedBy { it.order }
+            .fold(profile.travelTime) { current, estimator -> estimator.estimate(current, profile, now) }
+        val untilAlarm = (travelTime - profile.warningLead).coerceAtLeast(Duration.ZERO)
+        val delay = context.extensions.all(Points.SCHEDULE_TRANSFORMERS)
+            .fold(untilAlarm) { current, transformer -> transformer.transform(current) }
+        val trip = Trip(
+            id = "trip-$now",
+            profile = profile,
+            startedAtMillis = now,
+            alarmAtMillis = now + delay.inWholeMilliseconds,
+        )
+        save(trip)
+        scheduler().schedule(trip.id, trip.alarmAtMillis)
+        context.events.publish(TripStarted(trip))
+        return trip
+    }
+
+    override fun cancel() {
+        val trip = activeTrip ?: return
+        context.extensions.first(Points.ALARM_SCHEDULER)?.cancel(trip.id)
+        save(null)
+        context.events.publish(TripCancelled(trip))
+    }
+
+    override fun stopAlarm() {
+        val trip = activeTrip?.takeIf { it.ringing } ?: return
+        save(null)
+        context.events.publish(AlarmStopped(trip))
+    }
+
+    fun onAlarmDue(tripId: String) {
+        val trip = activeTrip?.takeIf { it.id == tripId && !it.ringing } ?: return
+        val ringingTrip = trip.copy(ringing = true)
+        save(ringingTrip)
+        context.events.publish(AlarmFired(ringingTrip))
+    }
+
+    /** After an app restart or reboot the OS may have lost the alarm: set it again, at once if it is overdue. */
+    fun restoreSchedule() {
+        val trip = activeTrip?.takeIf { !it.ringing } ?: return
+        scheduler().schedule(trip.id, maxOf(trip.alarmAtMillis, context.clock.nowMillis()))
+    }
+
+    private fun scheduler() = context.extensions.first(Points.ALARM_SCHEDULER)
+        ?: throw IllegalStateException("Нет системного будильника")
+
+    private fun save(trip: Trip?) {
+        activeTrip = trip
+        context.settings.putString(ACTIVE_TRIP_KEY, trip?.let(TripCodec::encodeTrip))
+    }
+
+    private companion object {
+        const val ACTIVE_TRIP_KEY = "activeTrip"
+    }
+}

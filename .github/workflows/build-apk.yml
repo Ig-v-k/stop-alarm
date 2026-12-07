@@ -1,0 +1,44 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: versionCode = number of commits
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build
+        run: |
+          chmod +x gradlew
+          ./gradlew test :app-android:assembleRelease --console=plain
+
+      - name: Version
+        id: version
+        run: echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Rename APK
+        run: cp app-android/build/outputs/apk/release/app-android-release.apk "stop-alarm-${{ steps.version.outputs.code }}.apk"
+
+      # Obtainium watches these releases and offers the update on the phone.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.code }}
+          name: stop-alarm ${{ steps.version.outputs.code }}
+          body: ${{ github.event.head_commit.message }}
+          files: stop-alarm-${{ steps.version.outputs.code }}.apk
