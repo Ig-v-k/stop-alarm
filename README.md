@@ -1,8 +1,35 @@
 # stop-alarm
 
-Будильник, чтобы не проехать свою остановку. Без GPS и без интернета: таймер на время
-поездки, разные способы разбудить. Каждая функция — модуль, который включается в приложении
-(вкладка «Модули»). Архитектура: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+[![Build](https://github.com/Ig-v-k/stop-alarm/actions/workflows/build-apk.yml/badge.svg?branch=main)](https://github.com/Ig-v-k/stop-alarm/actions/workflows/build-apk.yml)
+[![Latest release](https://img.shields.io/github/v/release/Ig-v-k/stop-alarm?label=release)](https://github.com/Ig-v-k/stop-alarm/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Ig-v-k/stop-alarm/latest/total?label=latest%20release%20downloads)](https://github.com/Ig-v-k/stop-alarm/releases/latest)
+[![Stars](https://img.shields.io/github/stars/Ig-v-k/stop-alarm?style=flat)](https://github.com/Ig-v-k/stop-alarm/stargazers)
+[![Commit activity](https://img.shields.io/github/commit-activity/m/Ig-v-k/stop-alarm?label=commits%2Fmonth)](https://github.com/Ig-v-k/stop-alarm/commits/main)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Android](https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+
+Офлайн-будильник для выхода на нужной остановке. Задайте время поездки и запас до
+остановки — приложение разбудит вас звуком и вибрацией. Без GPS и интернета.
+
+Функции приложения собраны в модули, которые можно включать и выключать на вкладке
+«Модули». Подробности об устройстве проекта: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Установка
+
+Скачайте APK из [последнего релиза](https://github.com/Ig-v-k/stop-alarm/releases/latest)
+и откройте его на Android. При первой установке может потребоваться разрешить установку
+приложений из неизвестных источников.
+
+Для автоматических уведомлений о новых версиях можно добавить публичный репозиторий
+`https://github.com/Ig-v-k/stop-alarm` в Obtainium.
+
+## Возможности
+
+- Таймер поездки с запасом времени до остановки.
+- Будильник Android со звуком и вибрацией; остановить сигнал можно из приложения
+  или уведомления.
+- Модульная архитектура: функции включаются по необходимости.
+- Тестовый модуль ускорения времени для проверки будильника без поездки.
 
 ## Сборка (рабочий ПК)
 
@@ -11,34 +38,10 @@
 .\make-bundle.ps1        # C:\projekty\stop-alarm.bundle, чтобы унести домой
 ```
 
-Нужны Android Studio (берётся её JDK) и Android SDK. Саму Android Studio открывать не нужно.
+Нужны Android Studio (используется её JDK) и Android SDK. Саму Android Studio открывать
+не нужно. Для JVM-тестов можно запустить `.\gradlew.bat test`.
 
-## Дома: первый раз
-
-1. На GitHub создать **пустой приватный** репозиторий `stop-alarm` (без README).
-2. ```
-   git clone C:\путь\к\stop-alarm.bundle stop-alarm
-   cd stop-alarm
-   git remote set-url origin https://github.com/<логин>/stop-alarm.git
-   git push -u origin main
-   ```
-3. Во вкладке **Actions** дождаться зелёной сборки: APK появится в **Releases**.
-
-## Дома: следующие разы
-
-```
-git pull C:\путь\к\stop-alarm.bundle main
-git push
-```
-
-## Телефон
-
-- **Без Obtainium:** скачать APK из Releases (или получить файл любым способом) и открыть.
-  Один раз разрешить «установку из неизвестных источников».
-- **С Obtainium:** репозиторий приватный, поэтому сначала в Obtainium → Настройки → GitHub
-  вставить токен (GitHub → Settings → Developer settings → Fine-grained token, доступ
-  только к `stop-alarm`, Contents: Read). Потом «Добавить приложение» →
-  `https://github.com/<логин>/stop-alarm`. Новые версии Obtainium покажет сам.
+При push в `main` GitHub Actions запускает тесты, собирает APK и публикует его в Releases.
 
 ## Проверка без поездки
 
