@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -22,6 +25,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -109,7 +115,7 @@ private fun noteFor(kernel: Kernel, module: Module, status: ModuleStatus): Strin
 }
 
 @Composable
-fun StopAlarmScreen(kernel: Kernel, revision: Int) {
+fun StopAlarmScreen(kernel: Kernel, revision: Int, themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
     val snapshot = remember(revision) { snapshotOf(kernel) }
     var tab by rememberSaveable { mutableStateOf(Tab.TRIP) }
     Scaffold(
@@ -129,6 +135,8 @@ fun StopAlarmScreen(kernel: Kernel, revision: Int) {
         Column(
             modifier = Modifier
                 .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
@@ -137,7 +145,7 @@ fun StopAlarmScreen(kernel: Kernel, revision: Int) {
             when (tab) {
                 Tab.TRIP -> TripTab(kernel, snapshot)
                 Tab.ROUTES -> RoutesTab(kernel, snapshot)
-                Tab.MODULES -> ModulesTab(kernel, snapshot)
+                Tab.MODULES -> ModulesTab(kernel, snapshot, themeMode, onThemeModeChange)
             }
         }
     }
@@ -322,7 +330,9 @@ private fun RoutesTab(kernel: Kernel, snapshot: UiSnapshot) {
 }
 
 @Composable
-private fun ModulesTab(kernel: Kernel, snapshot: UiSnapshot) {
+private fun ModulesTab(kernel: Kernel, snapshot: UiSnapshot, themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
+    ThemeChooser(themeMode, onThemeModeChange)
+    HorizontalDivider()
     Text("Каждая функция — отдельный модуль. Включайте только нужные.", style = MaterialTheme.typography.bodyMedium)
     snapshot.modules.forEach { row ->
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -346,6 +356,22 @@ private fun ModulesTab(kernel: Kernel, snapshot: UiSnapshot) {
                     onCheckedChange = { kernel.setSelected(row.module.id, it) },
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeChooser(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
+    Text("Тема", style = MaterialTheme.typography.titleMedium)
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        ThemeMode.entries.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = themeMode == mode,
+                onClick = { onThemeModeChange(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                label = { Text(mode.label, maxLines = 1) },
+            )
         }
     }
 }

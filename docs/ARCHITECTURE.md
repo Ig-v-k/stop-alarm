@@ -116,7 +116,8 @@ stop-alarm/
     notify-sound/
     notify-vibration/
     notify-reminder/       пробуждения и уведомления для напоминаний
-  app-android/             корень композиции (список модулей) + UI на Compose
+  app-android/             корень композиции (список модулей) + UI на Compose;
+                           тема (светлая/тёмная) — настройка оболочки, не модуль
 ```
 
 Новый модуль: паспорт `docs/modules/<папка>.md` (по [процессу](process/MODULE_LIFECYCLE.md)),
