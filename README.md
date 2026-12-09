@@ -14,6 +14,9 @@
 Функции приложения собраны в модули, которые можно включать и выключать на вкладке
 «Модули». Подробности об устройстве проекта: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+Цель и принципы улучшений — [docs/VISION.md](docs/VISION.md), план — [docs/PLAN.md](docs/PLAN.md),
+изменения — [CHANGELOG.md](CHANGELOG.md), правила для агентов — [AGENTS.md](AGENTS.md).
+
 ## Установка
 
 Скачайте APK из [последнего релиза](https://github.com/Ig-v-k/stop-alarm/releases/latest)

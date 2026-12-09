@@ -26,7 +26,7 @@ jobs:
       - name: Test and build
         run: |
           chmod +x gradlew
-          ./gradlew test :app-android:assembleRelease --console=plain
+          ./gradlew checkDocs test :app-android:assembleRelease --console=plain
 
       - name: Version
         id: version

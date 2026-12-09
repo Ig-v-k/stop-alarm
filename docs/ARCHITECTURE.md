@@ -86,11 +86,13 @@ stop-alarm/
   app-android/             корень композиции (список модулей) + UI на Compose
 ```
 
-Новый модуль: папка с `build.gradle.kts`, строка в `settings.gradle.kts`, строка в
+Новый модуль: паспорт `docs/modules/<папка>.md` (по [процессу](process/MODULE_LIFECYCLE.md)),
+папка с `build.gradle.kts`, строка в `settings.gradle.kts`, строка в
 `StopAlarmApplication.availableModules` и зависимость в `app-android/build.gradle.kts`.
 
 ## Тесты
 
+- `./gradlew checkDocs`: у каждого модуля есть паспорт с обязательными разделами.
 - `./gradlew test` (или `build-apk.ps1`): ядро и модули на JVM, с `FakeClock`,
   `FakeSchedulerModule`, `StaticProfilesModule` из `core/testFixtures`.
 - Android-часть: вручную на телефоне или эмуляторе, с модулем «Ускорение времени».
@@ -112,10 +114,4 @@ make-bundle.ps1                →  git pull из bundle
 
 ## Этапы
 
-1. ✅ **MVP Android:** `core`, `timer`, `profiles-manual`, `launcher-manual`,
-   `notify-sound`, `notify-vibration`, `debug-time-warp`, экран модулей, сборка и доставка.
-2. **История:** `storage-history`, `feedback-button`, `stats-basic`,
-   `estimator-history-median`, `estimator-safe-percentile`, `estimator-time-of-day`.
-3. **Надоедливый режим:** `launcher-persistent` (постоянная панель со «Старт»),
-   `notify-fullscreen`, усиление сигнала, настройки модулей (например, множитель ускорения).
-4. **iOS:** перевод `core` и `modules` в KMP, `app-ios` (нужен Mac).
+Этапы, бэклог модулей и текущая задача — в [PLAN.md](PLAN.md).

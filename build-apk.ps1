@@ -24,7 +24,7 @@ if (-not $env:ANDROID_HOME) {
 }
 if (-not (Test-Path $env:ANDROID_HOME)) { throw "Android SDK not found at $env:ANDROID_HOME" }
 
-$tasks = @()
+$tasks = @('checkDocs')
 if (-not $SkipTests) { $tasks += 'test' }
 $tasks += ':app-android:assembleRelease'
 
