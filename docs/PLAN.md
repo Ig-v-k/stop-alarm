@@ -5,7 +5,14 @@
 
 ## Сейчас
 
-- Этап 2 не начат. Следующий шаг: паспорта `proposal` для `storage-history` и `feedback-button`.
+- 2026-12-09: добавлены расписание и напоминания (`experimental`): `schedule-weekly`, `schedule-learned`,
+  `reminder-upcoming`, `reminder-late-start`, `notify-reminder`. Нужна ручная проверка на телефоне
+  (пункты «Приёмка» в паспортах).
+- 2026-12-09: подсказки (`SUGGESTIONS`, решение 0003): `schedule-suggest`, `alarm-tuning`,
+  «Расписание пустое», «Уведомления выключены», заблокированные модули на вкладке «Поездка»;
+  время отправления в форме маршрута; сдвиг будильника во время поездки.
+- Этап 2 не начат. Следующий шаг: паспорта `proposal` для `storage-history` и `feedback-button`
+  (без истории метрики напоминаний считаются только счётчиками в настройках).
 - Ручные проверки этапа 1 не записаны: `platform`, `notify-sound`, `notify-vibration`
   (пункты «Приёмка» в паспортах).
 
@@ -31,9 +38,20 @@
 | `notify-fullscreen` | 3 | — | полноэкранный сигнал поверх блокировки | — |
 | `notify-escalation` | 3 | count | громкость/вибрация растёт, пока нет «Стоп» | — |
 | `pre-alarm` | 3 | predict | мягкий сигнал за N минут до основного | — |
+| `schedule-weekly` | 2+ | compare | расписание: дни недели и время отправления | experimental |
+| `schedule-learned` | 2+ | predict | расписание по привычкам (3 похожих старта) | experimental |
+| `reminder-upcoming` | 2+ | count | тихое уведомление перед отправлением с «Старт» | experimental |
+| `reminder-late-start` | 2+ | count | «забыли нажать Старт» → старт задним числом | experimental |
+| `notify-reminder` | 2+ | — | пробуждения и уведомления Android для напоминаний | experimental |
+| `schedule-suggest` | 2+ | predict | привычка → «добавить в расписание?» | experimental |
+| `alarm-tuning` | 2+ | compare | 3 одинаковых ручных сдвига → «изменить запас?» | experimental |
+| `reminder-settings-ui` | — | — | настройка `leadMinutes` / `graceMinutes` в приложении | — |
 
 Новая идея: строка сюда + паспорт `proposal` в `docs/modules/`.
 
 ## Отклонено
 
-Пока пусто. Формат: модуль — причина — дата.
+Формат: модуль — причина — дата.
+
+- `schedule-online` / `schedule-import` (расписание из интернета или файла) — сложно и против
+  офлайн-принципа; маршрут и расписание вводит пользователь, приложение подсказывает на их основе — 2026-12-09.

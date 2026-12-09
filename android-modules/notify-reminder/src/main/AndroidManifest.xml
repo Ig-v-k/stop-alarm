@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Exact-alarm and notification permissions come from the platform module's manifest. -->
+    <application>
+        <receiver
+            android:name="stopalarm.android.notifyreminder.WakeupReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="stopalarm.android.notifyreminder.NoticeActionReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

@@ -17,7 +17,7 @@ class ManualProfilesModule : Module {
     override val id = ModuleId("profiles-manual")
     override val title = "Мои маршруты"
     override val description = "Маршруты, которые вы вводите сами: название, время в пути и за сколько минут будить."
-    override val provides = setOf(Capabilities.TRIP_PROFILES)
+    override val provides = setOf(Capabilities.TRIP_PROFILES, Capabilities.PROFILE_EDITOR)
     override val enabledByDefault = true
 
     override fun onEnable(context: ModuleContext) {

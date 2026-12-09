@@ -3,6 +3,7 @@ package app.stopalarm
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import stopalarm.android.notifyreminder.ReminderPlatformModule
 import stopalarm.android.notifysound.SoundNotifierModule
 import stopalarm.android.notifyvibration.VibrationNotifierModule
 import stopalarm.android.platform.AndroidAlarmSchedulerModule
@@ -11,10 +12,17 @@ import stopalarm.android.platform.SharedPreferencesSettingsStore
 import stopalarm.core.Clock
 import stopalarm.core.Kernel
 import stopalarm.core.Module
+import stopalarm.modules.alarmtuning.AlarmTuningModule
 import stopalarm.modules.debugtimewarp.TimeWarpModule
 import stopalarm.modules.launchermanual.ManualLauncherModule
 import stopalarm.modules.profilesmanual.ManualProfilesModule
+import stopalarm.modules.reminderlatestart.LateStartModule
+import stopalarm.modules.reminderupcoming.UpcomingReminderModule
+import stopalarm.modules.schedulelearned.LearnedScheduleModule
+import stopalarm.modules.schedulesuggest.ScheduleSuggestModule
+import stopalarm.modules.scheduleweekly.WeeklyScheduleModule
 import stopalarm.modules.timer.TimerModule
+import java.util.TimeZone
 
 /**
  * Composition root: the only place that knows every module.
@@ -25,7 +33,7 @@ class StopAlarmApplication : Application(), KernelOwner {
         Kernel(
             modules = availableModules(this),
             store = SharedPreferencesSettingsStore(this),
-            clock = Clock { System.currentTimeMillis() },
+            clock = DeviceClock,
         ).apply {
             events.errorListener = { error -> Log.e(LOG_TAG, "Module event handler failed", error) }
             start()
@@ -35,6 +43,13 @@ class StopAlarmApplication : Application(), KernelOwner {
     override fun onCreate() {
         super.onCreate()
         kernel
+    }
+
+    /** System time; the offset follows the phone's time zone, so schedules stay local after travel or DST. */
+    private object DeviceClock : Clock {
+        override fun nowMillis() = System.currentTimeMillis()
+
+        override fun utcOffsetMillis(atMillis: Long) = TimeZone.getDefault().getOffset(atMillis).toLong()
     }
 
     private companion object {
@@ -47,8 +62,15 @@ class StopAlarmApplication : Application(), KernelOwner {
             ManualLauncherModule(),
             SoundNotifierModule(context),
             VibrationNotifierModule(context),
+            WeeklyScheduleModule(),
+            LearnedScheduleModule(),
+            UpcomingReminderModule(),
+            LateStartModule(),
+            ScheduleSuggestModule(),
+            AlarmTuningModule(),
             TimeWarpModule(),
             AndroidAlarmSchedulerModule(context),
+            ReminderPlatformModule(context),
         )
     }
 }

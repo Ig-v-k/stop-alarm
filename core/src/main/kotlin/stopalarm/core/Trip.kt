@@ -11,13 +11,17 @@ data class TripProfile(
     val warningLead: Duration,
 )
 
-/** One ride in progress. [ringing] is true from the alarm until the user stops it. */
+/**
+ * One ride in progress. [ringing] is true from the alarm until the user stops it.
+ * [alarmChosen] is true when the user set the alarm time instead of taking the computed one.
+ */
 data class Trip(
     val id: String,
     val profile: TripProfile,
     val startedAtMillis: Long,
     val alarmAtMillis: Long,
     val ringing: Boolean = false,
+    val alarmChosen: Boolean = false,
 )
 
 /** Settings representation of profiles and trips, shared by the modules that store them. */
@@ -38,12 +42,13 @@ object TripCodec {
 
     fun encodeTrip(trip: Trip): String = FieldCodec.encode(
         listOf(trip.id, trip.startedAtMillis.toString(), trip.alarmAtMillis.toString(), trip.ringing.toString()) +
-            profileFields(trip.profile),
+            profileFields(trip.profile) + trip.alarmChosen.toString(),
     )
 
     fun decodeTrip(text: String): Trip? {
         val fields = FieldCodec.decode(text)
-        if (fields.size != 8) return null
+        // 8 fields: stored before alarmChosen existed.
+        if (fields.size != 8 && fields.size != 9) return null
         val profile = profileFrom(fields.subList(4, 8)) ?: return null
         return Trip(
             id = fields[0],
@@ -51,6 +56,7 @@ object TripCodec {
             startedAtMillis = fields[1].toLongOrNull() ?: return null,
             alarmAtMillis = fields[2].toLongOrNull() ?: return null,
             ringing = fields[3].toBooleanStrictOrNull() ?: return null,
+            alarmChosen = fields.getOrNull(8)?.toBooleanStrictOrNull() ?: false,
         )
     }
 }

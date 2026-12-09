@@ -33,4 +33,7 @@ class ScopedSettings(private val store: SettingsStore, private val prefix: Strin
 /** Port to the current time, replaced by a fake in tests. */
 fun interface Clock {
     fun nowMillis(): Long
+
+    /** Offset of the user's local time from UTC at [atMillis] (time zone and DST). Schedules are local. */
+    fun utcOffsetMillis(atMillis: Long): Long = 0
 }

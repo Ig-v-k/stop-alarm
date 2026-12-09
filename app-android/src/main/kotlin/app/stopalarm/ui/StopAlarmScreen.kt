@@ -43,9 +43,13 @@ import kotlinx.coroutines.delay
 import stopalarm.core.Kernel
 import stopalarm.core.Module
 import stopalarm.core.ModuleStatus
+import stopalarm.core.PlannedTrip
 import stopalarm.core.Points
+import stopalarm.core.Suggestion
+import stopalarm.core.SuggestionSource
 import stopalarm.core.Trip
 import stopalarm.core.TripProfile
+import stopalarm.core.WeeklySlot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,14 +69,19 @@ private data class UiSnapshot(
     val canEditProfiles: Boolean,
     val timeWarped: Boolean,
     val modules: List<ModuleRow>,
+    val upcoming: Pair<PlannedTrip, TripProfile>?,
+    val schedules: Map<String, List<WeeklySlot>>?,
+    val suggestions: List<Pair<SuggestionSource, Suggestion>>,
 )
 
 private data class ModuleRow(val module: Module, val selected: Boolean, val status: ModuleStatus, val note: String?)
 
 private fun snapshotOf(kernel: Kernel): UiSnapshot {
     val extensions = kernel.extensions
+    val profiles = extensions.all(Points.TRIP_PROFILES).flatMap { it.profiles() }
+    val scheduleEditor = extensions.first(Points.SCHEDULE_EDITOR)
     return UiSnapshot(
-        profiles = extensions.all(Points.TRIP_PROFILES).flatMap { it.profiles() },
+        profiles = profiles,
         activeTrip = extensions.first(Points.TRIP_CONTROL)?.activeTrip,
         canStartInApp = extensions.first(Points.IN_APP_START) != null,
         canEditProfiles = extensions.first(Points.PROFILE_EDITOR) != null,
@@ -80,6 +89,11 @@ private fun snapshotOf(kernel: Kernel): UiSnapshot {
         modules = kernel.modules.map { module ->
             val status = kernel.status(module.id)
             ModuleRow(module, kernel.isSelected(module.id), status, noteFor(kernel, module, status))
+        },
+        upcoming = upcomingPlanned(kernel, profiles),
+        schedules = scheduleEditor?.let { editor -> profiles.associate { it.id to editor.slots(it.id) } },
+        suggestions = extensions.all(Points.SUGGESTIONS).flatMap { source ->
+            runCatching { source.suggestions() }.getOrDefault(emptyList()).map { source to it }
         },
     )
 }
@@ -140,6 +154,7 @@ private fun TripTab(kernel: Kernel, snapshot: UiSnapshot) {
     }
     val trip = snapshot.activeTrip
     val control = kernel.extensions.first(Points.TRIP_CONTROL)
+    if (trip?.ringing != true) Hints(kernel, snapshot)
     when {
         trip != null && trip.ringing -> {
             Text(trip.profile.name, style = MaterialTheme.typography.headlineMedium)
@@ -155,6 +170,14 @@ private fun TripTab(kernel: Kernel, snapshot: UiSnapshot) {
         trip != null -> {
             Text(trip.profile.name, style = MaterialTheme.typography.headlineMedium)
             Countdown(kernel, trip)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Сдвинуть будильник", modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = { control?.moveAlarm(trip.alarmAtMillis - MINUTE_MILLIS) }) { Text("−1 мин") }
+                OutlinedButton(
+                    onClick = { control?.moveAlarm(trip.alarmAtMillis + MINUTE_MILLIS) },
+                    modifier = Modifier.padding(start = 8.dp),
+                ) { Text("+1 мин") }
+            }
             OutlinedButton(onClick = { control?.cancel() }, modifier = Modifier.fillMaxWidth()) {
                 Text("Отменить поездку")
             }
@@ -162,6 +185,7 @@ private fun TripTab(kernel: Kernel, snapshot: UiSnapshot) {
         snapshot.profiles.isEmpty() -> Text("Добавьте маршрут во вкладке «Маршруты».")
         !snapshot.canStartInApp -> Text("Простой запуск выключен. Включите модуль «Простой запуск» во вкладке «Модули».")
         else -> {
+            snapshot.upcoming?.let { (planned, profile) -> UpcomingTripCard(kernel, planned, profile) }
             Text("Сели в автобус? Нажмите «Старт».", style = MaterialTheme.typography.titleMedium)
             snapshot.profiles.forEach { profile ->
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -213,17 +237,31 @@ private fun RoutesTab(kernel: Kernel, snapshot: UiSnapshot) {
                 Text(profile.name, style = MaterialTheme.typography.titleMedium)
                 Text(profileDetails(profile), style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = { editor.remove(profile.id) }) { Text("Удалить") }
+            TextButton(
+                onClick = {
+                    // The route's departures go with it, otherwise reminders would wake up for a route that is gone.
+                    kernel.extensions.first(Points.SCHEDULE_EDITOR)?.save(profile.id, emptyList())
+                    editor.remove(profile.id)
+                },
+            ) { Text("Удалить") }
         }
+        val scheduleEditor = kernel.extensions.first(Points.SCHEDULE_EDITOR)
+        val slots = snapshot.schedules?.get(profile.id)
+        if (scheduleEditor != null && slots != null) RouteSchedule(scheduleEditor, profile.id, slots)
     }
     if (snapshot.profiles.isNotEmpty()) HorizontalDivider()
 
     var name by rememberSaveable { mutableStateOf("") }
     var travelMinutes by rememberSaveable { mutableStateOf("") }
     var leadMinutes by rememberSaveable { mutableStateOf("3") }
+    var departureTime by rememberSaveable { mutableStateOf("") }
+    var departureDays by rememberSaveable { mutableStateOf((0..4).toList()) }
+    val scheduleEditor = kernel.extensions.first(Points.SCHEDULE_EDITOR)
     val travel = travelMinutes.toIntOrNull()
     val lead = leadMinutes.toIntOrNull()
-    val valid = name.isNotBlank() && travel != null && travel > 0 && lead != null && lead >= 0
+    val departureMinute = parseTime(departureTime)
+    val departureValid = departureTime.isBlank() || (departureMinute != null && departureDays.isNotEmpty())
+    val valid = name.isNotBlank() && travel != null && travel > 0 && lead != null && lead >= 0 && departureValid
 
     Text("Новый маршрут", style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(
@@ -249,19 +287,36 @@ private fun RoutesTab(kernel: Kernel, snapshot: UiSnapshot) {
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (scheduleEditor != null) {
+        Text("Когда обычно едете (необязательно)", style = MaterialTheme.typography.bodyMedium)
+        WeekdayPicker(departureDays) { departureDays = it }
+        OutlinedTextField(
+            value = departureTime,
+            onValueChange = { departureTime = it.filter { char -> char.isDigit() || char == ':' }.take(5) },
+            label = { Text("Время отправления, ЧЧ:ММ") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     Button(
         enabled = valid,
         onClick = {
+            val profileId = "route-${kernel.clock.nowMillis()}"
             editor.save(
                 TripProfile(
-                    id = "route-${kernel.clock.nowMillis()}",
+                    id = profileId,
                     name = name.trim(),
                     travelTime = (travel ?: 0).minutes,
                     warningLead = (lead ?: 0).minutes,
                 ),
             )
+            if (scheduleEditor != null && departureMinute != null) {
+                scheduleEditor.save(profileId, listOf(WeeklySlot(departureDays.toSet(), departureMinute)))
+            }
             name = ""
             travelMinutes = ""
+            departureTime = ""
         },
     ) { Text("Сохранить") }
 }
@@ -292,6 +347,27 @@ private fun ModulesTab(kernel: Kernel, snapshot: UiSnapshot) {
                 )
             }
         }
+    }
+}
+
+private const val MINUTE_MILLIS = 60_000L
+
+/** Hints from modules, plus a note for each switched-on module that cannot run and why. */
+@Composable
+private fun Hints(kernel: Kernel, snapshot: UiSnapshot) {
+    snapshot.modules.filter { it.selected && it.status is ModuleStatus.Blocked }.forEach { row ->
+        SuggestionCard(
+            title = "«${row.module.title}» не работает",
+            text = (row.note ?: "") + ". Или выключите этот модуль во вкладке «Модули».",
+            actions = emptyList(),
+        )
+    }
+    snapshot.suggestions.forEach { (source, suggestion) ->
+        SuggestionCard(
+            title = suggestion.title,
+            text = suggestion.text,
+            actions = suggestion.actions.map { action -> action.label to { source.choose(suggestion.id, action.id) } },
+        )
     }
 }
 

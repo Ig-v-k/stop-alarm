@@ -4,7 +4,7 @@
 - Статус: stable
 - Сигнал: none
 - Слой: modules
-- Предоставляет: `trip-profiles`
+- Предоставляет: `trip-profiles`, `profile-editor`
 - Требует: —
 - Точки расширения / события: даёт `TRIP_PROFILES`, `PROFILE_EDITOR`; публикует `ProfilesChanged`
 - По умолчанию: включён
@@ -33,3 +33,4 @@
 ## История
 
 - 2026-12-07: stable — этап 1 (MVP)
+- 2026-12-09: возможность `profile-editor` (нужна `alarm-tuning`)

@@ -2,6 +2,7 @@ package stopalarm.modules.timer
 
 import stopalarm.core.AlarmDue
 import stopalarm.core.AlarmFired
+import stopalarm.core.AlarmMoved
 import stopalarm.core.AlarmStopped
 import stopalarm.core.DurationEstimator
 import stopalarm.core.InMemorySettingsStore
@@ -12,6 +13,7 @@ import stopalarm.core.ModuleId
 import stopalarm.core.Points
 import stopalarm.core.ScheduleTransformer
 import stopalarm.core.SettingsStore
+import stopalarm.core.StartOptions
 import stopalarm.core.TripCancelled
 import stopalarm.core.TripControl
 import stopalarm.core.TripProfile
@@ -168,5 +170,77 @@ class TimerModuleTest {
         // then
         assertEquals(trip, restarted.control().activeTrip)
         assertEquals(mapOf(trip.id to clock.currentMillis), schedulerModule.scheduler.scheduled)
+    }
+
+    @Test
+    fun `given backdated start when trip starts then alarm counts from the planned departure`() {
+        // given
+        val kernel = kernelWith()
+        val departure = clock.currentMillis - 10.minutes.inWholeMilliseconds
+
+        // when
+        val trip = kernel.control().start(route.id, StartOptions(startedAtMillis = departure))
+
+        // then
+        assertEquals(departure, trip.startedAtMillis)
+        assertEquals(departure + 35.minutes.inWholeMilliseconds, trip.alarmAtMillis)
+        assertEquals(trip.alarmAtMillis, kernel.control().previewAlarm(route.id, departure))
+    }
+
+    @Test
+    fun `given alarm time chosen by user when trip starts then it wins over the computed one`() {
+        // given
+        val kernel = kernelWith()
+        val chosen = clock.currentMillis + 20.minutes.inWholeMilliseconds
+
+        // when
+        val trip = kernel.control().start(route.id, StartOptions(alarmAtMillis = chosen))
+
+        // then
+        assertEquals(chosen, trip.alarmAtMillis)
+        assertEquals(mapOf(trip.id to chosen), schedulerModule.scheduler.scheduled)
+    }
+
+    @Test
+    fun `given start so late that alarm is overdue when trip starts then alarm rings now`() {
+        // given
+        val kernel = kernelWith()
+
+        // when
+        val trip = kernel.control().start(route.id, StartOptions(startedAtMillis = clock.currentMillis - 60.minutes.inWholeMilliseconds))
+
+        // then
+        assertEquals(clock.currentMillis, trip.alarmAtMillis)
+    }
+
+    @Test
+    fun `given running trip when user moves alarm then os alarm moves and trip is marked as chosen`() {
+        // given
+        val kernel = kernelWith()
+        val trip = kernel.control().start(route.id)
+        val events = kernel.recordEvents()
+        val earlier = trip.alarmAtMillis - 2.minutes.inWholeMilliseconds
+
+        // when
+        kernel.control().moveAlarm(earlier)
+
+        // then
+        val moved = kernel.control().activeTrip!!
+        assertEquals(earlier, moved.alarmAtMillis)
+        assertTrue(moved.alarmChosen)
+        assertEquals(mapOf(trip.id to earlier), schedulerModule.scheduler.scheduled)
+        assertEquals(listOf(AlarmMoved(moved)), events.filterIsInstance<AlarmMoved>())
+    }
+
+    @Test
+    fun `given chosen alarm when trip survives restart then the choice is kept`() {
+        // given
+        kernelWith().control().start(route.id, StartOptions(alarmAtMillis = clock.currentMillis + 20.minutes.inWholeMilliseconds))
+
+        // when
+        val restored = kernelWith().control().activeTrip!!
+
+        // then
+        assertTrue(restored.alarmChosen)
     }
 }

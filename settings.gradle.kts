@@ -25,6 +25,12 @@ include(
     ":modules:profiles-manual",
     ":modules:launcher-manual",
     ":modules:debug-time-warp",
+    ":modules:schedule-weekly",
+    ":modules:schedule-learned",
+    ":modules:reminder-upcoming",
+    ":modules:reminder-late-start",
+    ":modules:schedule-suggest",
+    ":modules:alarm-tuning",
 )
 
 // Android-only modules (system alarm, sound, vibration). Each depends only on :core.
@@ -32,6 +38,7 @@ include(
     ":android-modules:platform",
     ":android-modules:notify-sound",
     ":android-modules:notify-vibration",
+    ":android-modules:notify-reminder",
 )
 
 // Composition root: picks the modules and draws the UI.

@@ -31,7 +31,8 @@
 ## События
 
 `TripStarted`, `TripCancelled`, `AlarmDue` (от ОС), `AlarmFired`, `AlarmStopped`,
-`ProfilesChanged`, `ModulesChanged`.
+`ProfilesChanged`, `ModulesChanged`, `SchedulesChanged`, `WakeupDue` (от ОС), `NoticeActionChosen`
+(кнопка уведомления), `AlarmMoved` (пользователь сдвинул будильник), `SuggestionsChanged`.
 
 ## Точки расширения и модули
 
@@ -43,6 +44,10 @@
 | `SCHEDULE_TRANSFORMERS` | техническое изменение задержки | `debug-time-warp` |
 | `ALARM_SCHEDULER` | будильник ОС | `scheduler-android` |
 | `IN_APP_START` | кнопка «Старт» в приложении | `launcher-manual` |
+| `TRIP_SCHEDULES`, `SCHEDULE_EDITOR` | плановые поездки | `schedule-weekly`, `schedule-learned` |
+| `WAKEUP_SCHEDULER` | пробуждение по ключу и времени | `reminder-android` |
+| `NOTICE_POSTER` | тихие уведомления с кнопками | `reminder-android` |
+| `SUGGESTIONS` | подсказки на вкладке «Поездка»: предлагают, меняют только по кнопке | `schedule-suggest`, `alarm-tuning`, `schedule-weekly`, `reminder-android` |
 
 **Способы разбудить** (`notify-sound`, `notify-vibration`) не нужны никому через точку
 расширения: они просто слушают `AlarmFired` / `AlarmStopped` / `TripCancelled`.
@@ -54,6 +59,27 @@ travel = estimators (по order).fold(profile.travelTime)
 delay  = transformers.fold(max(travel - profile.warningLead, 0))
 alarm  = start + delay
 ```
+
+`TripControl.start(profileId, StartOptions)`: `startedAtMillis` — старт задним числом
+(сел вовремя, нажал позже), `alarmAtMillis` — время будильника, выбранное пользователем.
+`TripControl.previewAlarm` считает будильник без старта. Решение: `decisions/0002`.
+
+### Расписание и напоминания
+
+```
+schedule-weekly / schedule-learned → TRIP_SCHEDULES → plannedTrips (слияние дублей)
+reminder-upcoming:   отправление − 5 мин → WakeupDue → Notice «Старт / Не сегодня»
+reminder-late-start: отправление + 3 мин, поездки нет → Notice «Старт с 08:15»
+кнопка → NoticeActionChosen → TripControl.start(startedAt = отправление)
+```
+
+Время местное: `Clock.utcOffsetMillis` + `LocalTime` (без `java.time`).
+
+### Подсказки
+
+Модуль даёт `SuggestionSource`; UI показывает `Suggestion` карточкой с кнопками и вызывает
+`choose`. Модуль меняет данные только в `choose`. Правило привычки — `core/Habits`
+(общее для `schedule-learned` и `schedule-suggest`). Решение: `decisions/0003`.
 
 ### Как срабатывает будильник на Android
 
@@ -79,10 +105,17 @@ stop-alarm/
     profiles-manual/
     launcher-manual/
     debug-time-warp/
+    schedule-weekly/       расписание, которое вводит пользователь
+    schedule-learned/      расписание по привычкам
+    reminder-upcoming/     напоминание перед отправлением
+    reminder-late-start/   «забыли нажать Старт»
+    schedule-suggest/      подсказка «добавить привычку в расписание»
+    alarm-tuning/          подсказка «изменить запас будильника»
   android-modules/         Android
     platform/              будильник ОС, служба, приёмники, SharedPreferences
     notify-sound/
     notify-vibration/
+    notify-reminder/       пробуждения и уведомления для напоминаний
   app-android/             корень композиции (список модулей) + UI на Compose
 ```
 

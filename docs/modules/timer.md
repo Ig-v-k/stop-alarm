@@ -6,7 +6,7 @@
 - Слой: modules
 - Предоставляет: `trip-control`
 - Требует: `alarm-scheduler`, `trip-profiles`
-- Точки расширения / события: даёт `TRIP_CONTROL`; читает `TRIP_PROFILES`, `DURATION_ESTIMATORS`, `SCHEDULE_TRANSFORMERS`, `ALARM_SCHEDULER`; `AlarmDue` → `AlarmFired`
+- Точки расширения / события: даёт `TRIP_CONTROL` (`start` с `StartOptions`, `previewAlarm`, `moveAlarm`); публикует `AlarmMoved`; читает `TRIP_PROFILES`, `DURATION_ESTIMATORS`, `SCHEDULE_TRANSFORMERS`, `ALARM_SCHEDULER`; `AlarmDue` → `AlarmFired`
 - По умолчанию: включён
 
 ## Проблема
@@ -37,3 +37,5 @@
 ## История
 
 - 2026-12-07: stable — этап 1 (MVP)
+- 2026-12-09: старт задним числом, выбранное время будильника, сдвиг будильника во время поездки (`Trip.alarmChosen`)
+- 2026-12-09: проверено на Moto G50: сдвиг −1/+1 переносит будильник ОС, отмена снимает его

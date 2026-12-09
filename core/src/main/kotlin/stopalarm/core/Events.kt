@@ -16,3 +16,18 @@ data class AlarmStopped(val trip: Trip) : Event
 data object ProfilesChanged : Event
 
 data object ModulesChanged : Event
+
+/** A route's planned departures changed (schedule edited or learned). */
+data object SchedulesChanged : Event
+
+/** Published by the platform when a wakeup set through [WakeupScheduler] is due. */
+data class WakeupDue(val key: String) : Event
+
+/** The user tapped an action of a [Notice] posted through [NoticePoster]. */
+data class NoticeActionChosen(val noticeKey: String, val actionId: String) : Event
+
+/** The user moved the alarm of the running trip. */
+data class AlarmMoved(val trip: Trip) : Event
+
+/** Some module's suggestions changed: the UI rereads them. */
+data object SuggestionsChanged : Event
