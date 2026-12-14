@@ -31,6 +31,7 @@ include(
     ":modules:reminder-late-start",
     ":modules:schedule-suggest",
     ":modules:alarm-tuning",
+    ":modules:departure-actual",
 )
 
 // Android-only modules (system alarm, sound, vibration). Each depends only on :core.

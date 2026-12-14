@@ -70,6 +70,7 @@ dependencies {
     implementation(project(":modules:reminder-late-start"))
     implementation(project(":modules:schedule-suggest"))
     implementation(project(":modules:alarm-tuning"))
+    implementation(project(":modules:departure-actual"))
     implementation(project(":android-modules:platform"))
     implementation(project(":android-modules:notify-sound"))
     implementation(project(":android-modules:notify-vibration"))

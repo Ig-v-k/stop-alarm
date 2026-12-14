@@ -14,6 +14,7 @@ import stopalarm.core.Kernel
 import stopalarm.core.Module
 import stopalarm.modules.alarmtuning.AlarmTuningModule
 import stopalarm.modules.debugtimewarp.TimeWarpModule
+import stopalarm.modules.departureactual.DepartureActualModule
 import stopalarm.modules.launchermanual.ManualLauncherModule
 import stopalarm.modules.profilesmanual.ManualProfilesModule
 import stopalarm.modules.reminderlatestart.LateStartModule
@@ -66,6 +67,7 @@ class StopAlarmApplication : Application(), KernelOwner {
             LearnedScheduleModule(),
             UpcomingReminderModule(),
             LateStartModule(),
+            DepartureActualModule(),
             ScheduleSuggestModule(),
             AlarmTuningModule(),
             TimeWarpModule(),

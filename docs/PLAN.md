@@ -5,6 +5,8 @@
 
 ## Сейчас
 
+- 2026-12-14: `departure-actual` (`experimental`): «Старт сейчас» в минуту отправления, корректировки
+  и сглаживание времени отправления. Нужна ручная проверка на телефоне (паспорт, «Приёмка»).
 - 2026-12-09: добавлены расписание и напоминания (`experimental`): `schedule-weekly`, `schedule-learned`,
   `reminder-upcoming`, `reminder-late-start`, `notify-reminder`. Нужна ручная проверка на телефоне
   (пункты «Приёмка» в паспортах).
@@ -45,6 +47,7 @@
 | `notify-reminder` | 2+ | — | пробуждения и уведомления Android для напоминаний | experimental |
 | `schedule-suggest` | 2+ | predict | привычка → «добавить в расписание?» | experimental |
 | `alarm-tuning` | 2+ | compare | 3 одинаковых ручных сдвига → «изменить запас?» | experimental |
+| `departure-actual` | 2+ | compare | «Старт сейчас» от факта; корректировки → сглаженное отправление | experimental |
 | `reminder-settings-ui` | — | — | настройка `leadMinutes` / `graceMinutes` в приложении | — |
 
 Новая идея: строка сюда + паспорт `proposal` в `docs/modules/`.

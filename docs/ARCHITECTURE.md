@@ -47,7 +47,7 @@
 | `TRIP_SCHEDULES`, `SCHEDULE_EDITOR` | плановые поездки | `schedule-weekly`, `schedule-learned` |
 | `WAKEUP_SCHEDULER` | пробуждение по ключу и времени | `reminder-android` |
 | `NOTICE_POSTER` | тихие уведомления с кнопками | `reminder-android` |
-| `SUGGESTIONS` | подсказки на вкладке «Поездка»: предлагают, меняют только по кнопке | `schedule-suggest`, `alarm-tuning`, `schedule-weekly`, `reminder-android` |
+| `SUGGESTIONS` | подсказки на вкладке «Поездка»: предлагают, меняют только по кнопке | `schedule-suggest`, `alarm-tuning`, `departure-actual`, `schedule-weekly`, `reminder-android` |
 
 **Способы разбудить** (`notify-sound`, `notify-vibration`) не нужны никому через точку
 расширения: они просто слушают `AlarmFired` / `AlarmStopped` / `TripCancelled`.
@@ -71,6 +71,8 @@ schedule-weekly / schedule-learned → TRIP_SCHEDULES → plannedTrips (слия
 reminder-upcoming:   отправление − 5 мин → WakeupDue → Notice «Старт / Не сегодня»
 reminder-late-start: отправление + 3 мин, поездки нет → Notice «Старт с 08:15»
 кнопка → NoticeActionChosen → TripControl.start(startedAt = отправление)
+departure-actual:    отправление → Notice «Старт сейчас» → TripControl.start() (от нажатия);
+                     TripStarted рядом с отправлением → корректировка → медиана → Suggestion
 ```
 
 Время местное: `Clock.utcOffsetMillis` + `LocalTime` (без `java.time`).
@@ -111,6 +113,7 @@ stop-alarm/
     reminder-late-start/   «забыли нажать Старт»
     schedule-suggest/      подсказка «добавить привычку в расписание»
     alarm-tuning/          подсказка «изменить запас будильника»
+    departure-actual/      «Старт сейчас» в минуту отправления, сглаживание времени отправления
   android-modules/         Android
     platform/              будильник ОС, служба, приёмники, SharedPreferences
     notify-sound/
